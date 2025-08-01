@@ -76,7 +76,7 @@ def remove_keyboard():
 
 async def handle_start_command(chat_id, user_data):
     """Handle /start command"""
-    user_states[chat_id] = STATE_WAITING_AYAH
+    user_states[chat_id] = {'state': STATE_WAITING_AYAH}
     
     message = (
         "🕌 Assalamu Alaikum! Main aapke liye Quran ki Ayah ka beautiful post bana sakta hoon.\n\n"
@@ -110,8 +110,6 @@ async def handle_ayah_input(chat_id, text):
             return
         
         # Store user data
-        if chat_id not in user_states:
-            user_states[chat_id] = {}
         user_states[chat_id] = {
             'state': STATE_WAITING_BG,
             'surah': surah,
@@ -231,7 +229,7 @@ async def process_telegram_update(update):
                 await handle_start_command(chat_id, message)
             else:
                 # Handle based on user state
-                user_state = user_states.get(chat_id, {})
+                user_state = user_states.get(chat_id, {'state': STATE_START})
                 current_state = user_state.get('state', STATE_START)
                 
                 if current_state == STATE_WAITING_AYAH:
