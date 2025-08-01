@@ -10,6 +10,8 @@ logger = logging.getLogger(__name__)
 def get_font_path(font_name, fallback_font=None):
     """Get font path with fallback options"""
     font_paths = [
+        f"attached_assets/{font_name}",
+        f"attached_assets/ScheherazadeNew-SemiBold_1754042678362.ttf" if "ScheherazadeNew" in font_name else f"attached_assets/George-SemiBold_1754042575526.ttf",
         f"fonts/{font_name}",
         f"/app/fonts/{font_name}",
         f"./{font_name}",
@@ -18,6 +20,7 @@ def get_font_path(font_name, fallback_font=None):
     
     for path in font_paths:
         if os.path.exists(path):
+            logger.info(f"Found font at: {path}")
             return path
     
     # Try fallback font
