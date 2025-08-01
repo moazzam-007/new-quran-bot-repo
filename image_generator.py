@@ -190,12 +190,12 @@ def generate_quran_image(ayah_data, background='white', ratio='1:1'):
                 line_width = line_bbox[2] - line_bbox[0]
                 line_x = center_x - line_width // 2  # Center each line
                 line_y = start_y + i * line_height
-                draw.text((line_x, line_y), line, fill=text_color, font=arabic_font_small, direction='rtl')
+                draw.text((line_x, line_y), line, fill=text_color, font=arabic_font_small)
         else:
             # Single line Arabic text
             arabic_x = center_x - arabic_width // 2
             arabic_y = center_y - 60  # Above center
-            draw.text((arabic_x, arabic_y), arabic_text, fill=text_color, font=arabic_font, direction='rtl')
+            draw.text((arabic_x, arabic_y), arabic_text, fill=text_color, font=arabic_font)
 
         # Step 3: Handle English translation
         english_text = ayah_data['english_text']
