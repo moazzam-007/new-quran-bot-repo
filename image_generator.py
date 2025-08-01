@@ -3,6 +3,8 @@ import logging
 from PIL import Image, ImageDraw, ImageFont
 import textwrap
 from datetime import datetime
+import arabic_reshaper
+from bidi.algorithm import get_display
 
 logging.basicConfig(level=logging.INFO, format='%(asctime)s - %(name)s - %(levelname)s - %(message)s')
 logger = logging.getLogger(__name__)
@@ -62,6 +64,18 @@ def wrap_arabic_text(text, font, max_width):
 def wrap_english_text(text, width):
     """Wrap English text"""
     return textwrap.wrap(text, width=width)
+
+def shape_arabic_text(text):
+    """Properly shape Arabic text for display"""
+    try:
+        # Reshape Arabic text to properly connect letters
+        reshaped_text = arabic_reshaper.reshape(text)
+        # Apply bidirectional algorithm for proper RTL display
+        display_text = get_display(reshaped_text)
+        return display_text
+    except Exception as e:
+        logger.warning(f"Arabic shaping failed: {e}, using original text")
+        return text
 
 def generate_quran_image(ayah_data, background='white', ratio='1:1'):
     """
@@ -152,23 +166,32 @@ def generate_quran_image(ayah_data, background='white', ratio='1:1'):
             circle_y - number_height//2 - 2  # Slight adjustment for better centering
         ), verse_number, fill=circle_color, font=verse_number_font)
 
-        # Step 2: Handle Arabic text with proper RTL layout
+        # Step 2: Handle Arabic text with proper formatting and shaping
         arabic_text = ayah_data['arabic_text']
         
+        # Add verse ending symbol (۝) to Arabic text if not present
+        verse_ending_symbol = '۝'  # Unicode U+06DD (Arabic End of Ayah)
+        if not arabic_text.endswith(verse_ending_symbol):
+            arabic_text += ' ' + verse_ending_symbol
+        
+        # Properly shape Arabic text for connected letters and RTL display
+        shaped_arabic = shape_arabic_text(arabic_text)
+        
         # Check if Arabic text needs wrapping
-        arabic_bbox = draw.textbbox((0, 0), arabic_text, font=arabic_font)
+        arabic_bbox = draw.textbbox((0, 0), shaped_arabic, font=arabic_font)
         arabic_width = arabic_bbox[2] - arabic_bbox[0]
         max_width = width - (margin * 2)
         
         if arabic_width > max_width:
             # Need to wrap Arabic text
-            words = arabic_text.split()
+            words = arabic_text.split()  # Use original text for splitting
             lines = []
             current_line = []
             
             for word in words:
                 test_line = ' '.join(current_line + [word])
-                test_bbox = draw.textbbox((0, 0), test_line, font=arabic_font_small)
+                shaped_test = shape_arabic_text(test_line)
+                test_bbox = draw.textbbox((0, 0), shaped_test, font=arabic_font_small)
                 test_width = test_bbox[2] - test_bbox[0]
                 
                 if test_width <= max_width:
@@ -189,16 +212,17 @@ def generate_quran_image(ayah_data, background='white', ratio='1:1'):
             start_y = center_y - 60 - (total_arabic_height // 2)
             
             for i, line in enumerate(lines):
-                line_bbox = draw.textbbox((0, 0), line, font=arabic_font_small)
+                shaped_line = shape_arabic_text(line)
+                line_bbox = draw.textbbox((0, 0), shaped_line, font=arabic_font_small)
                 line_width = line_bbox[2] - line_bbox[0]
                 line_x = center_x - line_width // 2  # Center each line
                 line_y = start_y + i * line_height
-                draw.text((line_x, line_y), line, fill=text_color, font=arabic_font_small)
+                draw.text((line_x, line_y), shaped_line, fill=text_color, font=arabic_font_small)
         else:
             # Single line Arabic text
             arabic_x = center_x - arabic_width // 2
             arabic_y = center_y - 60  # Above center
-            draw.text((arabic_x, arabic_y), arabic_text, fill=text_color, font=arabic_font)
+            draw.text((arabic_x, arabic_y), shaped_arabic, fill=text_color, font=arabic_font)
 
         # Step 3: Handle English translation
         english_text = ayah_data['english_text']
